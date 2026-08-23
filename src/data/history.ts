@@ -18,7 +18,8 @@ export const MAINFRAME_TIMELINE: TimelineEvent[] = [
     title: 'The Origins',
     description:
       "The late 1950s were a 'wild west' of proprietary hardware and fragmented programming languages. The US Department of Defense realized they desperately needed a Common Business-Oriented Language that could be ported across different operating systems and hardware environments. In 1959, CODASYL was formed, drafting the first COBOL specifications in just six months based heavily on Dr. Grace Hopper's FLOW-MATIC.",
-    image: 'https://time.graphics/uploadedFiles/500/da/c6/dac6d56943493fda56cf8e6f59ba4d1d.jpg',
+    image:
+      'https://time.graphics/uploadedFiles/500/da/c6/dac6d56943493fda56cf8e6f59ba4d1d.jpg',
     source: 'Time Graphics',
   },
   {
@@ -34,7 +35,8 @@ export const MAINFRAME_TIMELINE: TimelineEvent[] = [
     title: 'System/360 Changes Everything',
     description:
       'IBM announces the System/360. For the first time, hardware is standardized across an entire family of computers, and OS/360 becomes the definitive home for COBOL batch processing.',
-    image: 'https://static.righto.com/images/ibm-360/Supercomputer_NSA-IBM360_85-w400.jpg',
+    image:
+      'https://static.righto.com/images/ibm-360/Supercomputer_NSA-IBM360_85-w400.jpg',
     source: 'Righto',
   },
   {
@@ -58,7 +60,8 @@ export const MAINFRAME_TIMELINE: TimelineEvent[] = [
     title: 'COBOL-85 (The Golden Era)',
     description:
       'The ANSI COBOL-85 standard is released. It introduces explicit scope terminators (END-IF, END-PERFORM), changing how developers write logic and paving the way for structured programming. Most legacy COBOL running today is based on this standard!',
-    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRaUjtVplhvBdcE4jZXMXCujy_cY4AOqgN1o5DzlX8ThOLAzFgAHGwoN6M&s=10',
+    image:
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRaUjtVplhvBdcE4jZXMXCujy_cY4AOqgN1o5DzlX8ThOLAzFgAHGwoN6M&s=10',
     source: 'Google',
   },
   {
@@ -74,7 +77,8 @@ export const MAINFRAME_TIMELINE: TimelineEvent[] = [
     title: 'z/OS & Object-Orientation',
     description:
       "IBM rebrands the mainframe OS to z/OS (the 'z' stands for Zero Downtime). The COBOL 2002 standard is published, introducing Object-Oriented programming (CLASS, METHOD) and pointers to make the language more compatible with modern software practices.",
-    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_Nnsow2LDK4GZJpZkkEq0txtKRqpIWo9wUoSyOOVoJghKVSRseAJ3V_0&s=10',
+    image:
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_Nnsow2LDK4GZJpZkkEq0txtKRqpIWo9wUoSyOOVoJghKVSRseAJ3V_0&s=10',
     source: 'Google',
   },
   {
@@ -82,7 +86,8 @@ export const MAINFRAME_TIMELINE: TimelineEvent[] = [
     title: 'The Modern Era',
     description:
       'COBOL continues to evolve! COBOL 2014 introduces IEEE 754 floating-point math data types. COBOL 2023 adds asynchronous messaging (SEND/RECEIVE) and transaction processing (COMMIT/ROLLBACK) to easily interface with modern cloud architectures.',
-    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShfcNoNWeA1CqzwO29IxCY-gaAMBsF2Dcfo2tXw2Y6ArpJKBOAxdYaq-U&s=10',
+    image:
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShfcNoNWeA1CqzwO29IxCY-gaAMBsF2Dcfo2tXw2Y6ArpJKBOAxdYaq-U&s=10',
     source: 'Google',
   },
 ]
