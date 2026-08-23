@@ -40,7 +40,7 @@ export function HistorySection() {
 
         {/* Timeline */}
         <div className="relative max-w-4xl mx-auto mb-12 sm:mb-16">
-          <div className="absolute top-0 bottom-0 left-3.5 sm:left-6 md:left-1/2 w-px bg-gradient-to-b from-emerald-500/10 via-emerald-500/40 to-emerald-500/10 md:-translate-x-1/2" />
+          <div className="timeline-spine absolute top-0 bottom-0 left-3.5 sm:left-6 md:left-1/2 w-0.5 bg-gradient-to-b from-emerald-500/10 via-emerald-500/40 to-emerald-500/10 md:-translate-x-1/2" />
 
           {MAINFRAME_TIMELINE.map((event, idx) => (
             <motion.div
@@ -52,7 +52,7 @@ export function HistorySection() {
               className={`relative flex items-center mb-8 sm:mb-10 last:mb-0 ${idx % 2 === 0 ? 'md:flex-row-reverse' : 'md:flex-row'} flex-row`}
             >
               {/* Center Dot */}
-              <div className="absolute left-3.5 sm:left-6 md:left-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 border-2 border-emerald-400 -translate-x-1/2 shadow-[0_0_15px_rgba(16,185,129,0.6)] z-10 shrink-0 flex items-center justify-center">
+              <div className="timeline-dot absolute left-3.5 sm:left-6 md:left-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 border-2 border-emerald-400 -translate-x-1/2 shadow-[0_0_15px_rgba(16,185,129,0.6)] z-10 shrink-0 flex items-center justify-center">
                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               </div>
 
@@ -87,11 +87,10 @@ export function HistorySection() {
                           className="w-full h-full object-cover opacity-85 hover:opacity-100 hover:scale-105 transition-all duration-500"
                         />
                         {event.source && (
-                          <div className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-md px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-mono text-slate-400 border border-white/10">
+                          <div className="image-source-badge absolute bottom-2 right-2 bg-black/80 backdrop-blur-md px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-mono text-slate-400 border border-white/10 z-10">
                             SOURCE: {event.source}
                           </div>
                         )}
-                        <div className="absolute inset-0 ring-1 ring-inset ring-white/5 pointer-events-none" />
                       </div>
                     )}
                     <p className="text-slate-400 text-xs sm:text-sm leading-relaxed p-3.5 sm:p-4 font-light">

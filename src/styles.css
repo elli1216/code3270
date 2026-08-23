@@ -401,8 +401,8 @@ a {
 .theme-retro header,
 .theme-retro nav,
 .theme-retro main,
-.theme-retro a,
-.theme-retro button {
+.theme-retro section,
+.theme-retro article {
   background-color: #000000 !important;
   background-image: none !important;
 }
@@ -413,13 +413,183 @@ a {
 .theme-retro p,
 .theme-retro h1,
 .theme-retro h2,
-.theme-retro h3 {
+.theme-retro h3,
+.theme-retro h4,
+.theme-retro h5,
+.theme-retro h6,
+.theme-retro li,
+.theme-retro label,
+.theme-retro strong,
+.theme-retro em,
+.theme-retro b,
+.theme-retro i {
   color: #33ff00 !important;
   text-transform: uppercase !important;
 }
 
+/* SVGs and Icons in Retro Mode */
+.theme-retro svg {
+  color: #33ff00 !important;
+}
+.theme-retro svg path,
+.theme-retro svg line,
+.theme-retro svg circle,
+.theme-retro svg polyline,
+.theme-retro svg polygon,
+.theme-retro svg rect {
+  stroke: #33ff00 !important;
+}
+
+/* Button & Link Hover States: Full Inverse Video */
 .theme-retro a:hover,
-.theme-retro button:hover {
+.theme-retro button:hover,
+.theme-retro a:focus-visible,
+.theme-retro button:focus-visible,
+.theme-retro [role="button"]:hover {
+  background-color: #33ff00 !important;
+  color: #000000 !important;
+  border-color: #33ff00 !important;
+}
+
+/* Force all child elements (spans, text, SVGs) inside hovered buttons/links to turn black */
+.theme-retro a:hover *,
+.theme-retro button:hover *,
+.theme-retro a:focus-visible *,
+.theme-retro button:focus-visible *,
+.theme-retro [role="button"]:hover * {
+  color: #000000 !important;
+  text-shadow: none !important;
+}
+
+.theme-retro a:hover svg,
+.theme-retro button:hover svg {
+  color: #000000 !important;
+}
+
+.theme-retro a:hover svg path,
+.theme-retro a:hover svg line,
+.theme-retro a:hover svg circle,
+.theme-retro a:hover svg polyline,
+.theme-retro a:hover svg polygon,
+.theme-retro a:hover svg rect,
+.theme-retro button:hover svg path,
+.theme-retro button:hover svg line,
+.theme-retro button:hover svg circle,
+.theme-retro button:hover svg polyline,
+.theme-retro button:hover svg polygon,
+.theme-retro button:hover svg rect {
+  stroke: #000000 !important;
+}
+
+/* Inline Code Highlighting (Delimited by `` in Markdown) */
+.theme-retro code,
+.theme-retro :not(pre) > code,
+.theme-retro .prose code,
+.theme-retro .prose-invert code {
+  background-color: #0d280d !important;
+  color: #66ff66 !important;
+  border: 1px solid #33ff00 !important;
+  padding: 2px 7px !important;
+  margin: 0 2px !important;
+  font-weight: 700 !important;
+  font-family: 'VT323', 'Fira Code', 'Courier New', monospace !important;
+  text-shadow: 0 0 6px rgba(51, 255, 0, 0.6) !important;
+  border-radius: 2px !important;
+  letter-spacing: 0.05em !important;
+  display: inline-block !important;
+  vertical-align: baseline !important;
+}
+
+/* When inline code is inside a hovered button or link */
+.theme-retro a:hover code,
+.theme-retro button:hover code {
+  background-color: #000000 !important;
+  color: #33ff00 !important;
+  border-color: #000000 !important;
+  text-shadow: none !important;
+}
+
+/* Multi-line code blocks inside pre in Retro Mode */
+.theme-retro pre,
+.theme-retro pre code,
+.theme-retro .prose pre,
+.theme-retro .prose-invert pre,
+.theme-retro .prose pre code,
+.theme-retro .prose-invert pre code {
+  background-color: #050d05 !important;
+  border: 1px solid #33ff00 !important;
+  color: #33ff00 !important;
+  text-shadow: 0 0 4px rgba(51, 255, 0, 0.4) !important;
+}
+
+/* History Timeline & Spine in Retro Mode */
+.theme-retro .timeline-spine {
+  background-color: #33ff00 !important;
+  background-image: none !important;
+  box-shadow: 0 0 10px rgba(51, 255, 0, 0.8), 0 0 20px rgba(51, 255, 0, 0.4) !important;
+  width: 2px !important;
+  opacity: 1 !important;
+}
+
+.theme-retro .timeline-dot {
+  background-color: #33ff00 !important;
+  border-color: #33ff00 !important;
+  box-shadow: 0 0 12px rgba(51, 255, 0, 0.9) !important;
+}
+
+.theme-retro .timeline-dot div {
+  background-color: #000000 !important;
+}
+
+/* Images & Media in Retro Mode: Monochrome Phosphor Green CRT Look */
+.theme-retro img {
+  display: block !important;
+  opacity: 0.92 !important;
+  filter: grayscale(100%) brightness(0.9) sepia(100%) hue-rotate(75deg) saturate(650%) contrast(1.2) !important;
+  border-bottom: 1px solid #33ff00 !important;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.theme-retro img:hover {
+  opacity: 1 !important;
+  filter: grayscale(100%) brightness(1.05) sepia(100%) hue-rotate(75deg) saturate(800%) contrast(1.25) !important;
+}
+
+.theme-retro .image-source-badge {
+  background-color: rgba(0, 0, 0, 0.9) !important;
+  color: #33ff00 !important;
+  border: 1px solid #33ff00 !important;
+}
+
+/* Ensure transparent backdrop overlays do not mask images in retro mode */
+.theme-retro div[class*="pointer-events-none"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Tables and Form Inputs in Retro Mode */
+.theme-retro table,
+.theme-retro th,
+.theme-retro td {
+  border-color: #33ff00 !important;
+  color: #33ff00 !important;
+  background-color: #000000 !important;
+}
+
+.theme-retro th {
+  background-color: #0d280d !important;
+  font-weight: bold !important;
+}
+
+.theme-retro input,
+.theme-retro textarea,
+.theme-retro select {
+  background-color: #000000 !important;
+  color: #33ff00 !important;
+  border-color: #33ff00 !important;
+}
+
+.theme-retro ::selection {
   background-color: #33ff00 !important;
   color: #000000 !important;
 }
