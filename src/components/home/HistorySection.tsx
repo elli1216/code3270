@@ -40,7 +40,7 @@ export function HistorySection() {
 
         {/* Timeline */}
         <div className="relative max-w-4xl mx-auto mb-12 sm:mb-16">
-          <div className="timeline-spine absolute top-0 bottom-0 left-3.5 sm:left-6 md:left-1/2 w-0.5 bg-gradient-to-b from-emerald-500/10 via-emerald-500/40 to-emerald-500/10 md:-translate-x-1/2" />
+          <div className="timeline-spine absolute top-0 bottom-0 left-3.5 sm:left-6 md:left-1/2 w-0.5 bg-linear-to-b from-emerald-500/10 via-emerald-500/40 to-emerald-500/10 md:-translate-x-1/2" />
 
           {MAINFRAME_TIMELINE.map((event, idx) => (
             <motion.div
@@ -149,7 +149,7 @@ export function HistorySection() {
           </div>
 
           <div className="text-center p-3.5 sm:p-4 bg-emerald-950/30 rounded-xl border border-emerald-500/30 relative overflow-hidden font-mono">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/10 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-linear-to-r from-transparent via-emerald-500/10 to-transparent pointer-events-none" />
             <p className="text-emerald-300 text-xs sm:text-sm relative z-10 leading-relaxed">
               &gt; {MAINFRAME_HISTORY_OUTRO.conclusion}
             </p>

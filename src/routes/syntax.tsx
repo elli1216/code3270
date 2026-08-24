@@ -2,16 +2,26 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { MonacoEditor } from '../components/editor/MonacoEditor'
 import { ValidationFeedback } from '../components/editor/ValidationFeedback'
-import { Play, Loader2, Code2, Server, Terminal, ChevronLeft, FolderKanban, CheckCircle2, AlertCircle } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
-import { Input } from '../components/ui/input'
-import { Button } from '../components/ui/button'
-import { lintCOBOL } from '../lib/validation/cobolLinter'
-import { lintJCL } from '../lib/validation/jclLinter'
+import { NewFileDialog } from '../components/editor/NewFileDialog'
+import { SyntaxSidebar } from '../components/layout/SyntaxSidebar'
+import {
+  Play,
+  Loader2,
+  Code2,
+  Server,
+  Terminal,
+  ChevronLeft,
+  FolderKanban,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react'
+import {
+  lintSourceCode,
+  buildExecutionResult,
+} from '../lib/validation/linterService'
 import type { ValidationResult } from '../lib/validation/schemas'
 import { SAMPLE_PROGRAMS } from '../lib/constants'
-import { SyntaxSidebar } from '../components/layout/SyntaxSidebar'
-import { useWorkspaceStore, type SavedFile } from '../store/workspaceStore'
+import { useWorkspace, type SavedFile } from '../hooks/useWorkspace'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export const Route = createFileRoute('/syntax')({
@@ -25,19 +35,24 @@ function SyntaxChecker() {
   const [code, setCode] = useState<string>(SAMPLE_PROGRAMS['cobol-hello'].code)
 
   const [isPending, setIsPending] = useState(false)
-  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null)
-  
-  const [activeMobileTab, setActiveMobileTab] = useState<'editor' | 'output'>('editor')
+  const [validationResult, setValidationResult] =
+    useState<ValidationResult | null>(null)
+
+  const [activeMobileTab, setActiveMobileTab] = useState<'editor' | 'output'>(
+    'editor',
+  )
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
 
-  // Zustand selective state subscriptions
-  const savedFiles = useWorkspaceStore((state) => state.savedFiles)
-  const activeFileId = useWorkspaceStore((state) => state.activeFileId)
-  const setActiveFileId = useWorkspaceStore((state) => state.setActiveFileId)
-  const addFile = useWorkspaceStore((state) => state.addFile)
-  const updateFileCode = useWorkspaceStore((state) => state.updateFileCode)
-  const updateFileLang = useWorkspaceStore((state) => state.updateFileLang)
-  const deleteFile = useWorkspaceStore((state) => state.deleteFile)
+  // Reusable Workspace Hook
+  const {
+    savedFiles,
+    activeFileId,
+    setActiveFileId,
+    addFile,
+    updateFileCode,
+    updateFileLang,
+    deleteFile,
+  } = useWorkspace()
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false)
@@ -51,13 +66,13 @@ function SyntaxChecker() {
   // Sync editor with active file when workspace restores or selection changes
   useEffect(() => {
     if (activeFileId) {
-      const activeFile = savedFiles.find(f => f.id === activeFileId)
+      const activeFile = savedFiles.find((f) => f.id === activeFileId)
       if (activeFile) {
         setCode(activeFile.code)
         setActiveLang(activeFile.lang)
       }
     }
-  }, [activeFileId])
+  }, [activeFileId, savedFiles])
 
   // Cleanup debounce on unmount
   useEffect(() => {
@@ -78,33 +93,40 @@ function SyntaxChecker() {
     }
   }, [activeFileId, updateFileCode])
 
-  const handleCodeChange = useCallback((newCode: string) => {
-    setCode(newCode)
-    latestCodeRef.current = newCode
+  const handleCodeChange = useCallback(
+    (newCode: string) => {
+      setCode(newCode)
+      latestCodeRef.current = newCode
 
-    if (activeFileId) {
-      // Debounce saving file content to Zustand / localStorage (300ms)
-      if (debounceSaveTimerRef.current) {
-        clearTimeout(debounceSaveTimerRef.current)
+      if (activeFileId) {
+        if (debounceSaveTimerRef.current) {
+          clearTimeout(debounceSaveTimerRef.current)
+        }
+        debounceSaveTimerRef.current = setTimeout(() => {
+          updateFileCode(activeFileId, newCode)
+          debounceSaveTimerRef.current = null
+        }, 300)
       }
-      debounceSaveTimerRef.current = setTimeout(() => {
-        updateFileCode(activeFileId, newCode)
-        debounceSaveTimerRef.current = null
-      }, 300)
-    }
-  }, [activeFileId, updateFileCode])
+    },
+    [activeFileId, updateFileCode],
+  )
 
-  const handleLangChange = useCallback((lang: 'cobol' | 'jcl') => {
-    setActiveLang(lang)
-    setValidationResult(null)
-    if (activeFileId) {
-      updateFileLang(activeFileId, lang)
-    }
-  }, [activeFileId, updateFileLang])
+  const handleLangChange = useCallback(
+    (lang: 'cobol' | 'jcl') => {
+      setActiveLang(lang)
+      setValidationResult(null)
+      if (activeFileId) {
+        updateFileLang(activeFileId, lang)
+      }
+    },
+    [activeFileId, updateFileLang],
+  )
 
   const handleOpenNewFileDialog = useCallback(() => {
     if (savedFiles.length >= MAX_FILES) {
-      alert(`Maximum of ${MAX_FILES} files reached. Please delete some files first.`)
+      alert(
+        `Maximum of ${MAX_FILES} files reached. Please delete some files first.`,
+      )
       return
     }
     setNewFileName('')
@@ -113,7 +135,7 @@ function SyntaxChecker() {
 
   const submitNewFile = useCallback(() => {
     if (!newFileName || newFileName.trim() === '') return
-    
+
     flushPendingSave()
     addFile(newFileName.trim(), activeLang, code || '')
     setValidationResult(null)
@@ -121,109 +143,115 @@ function SyntaxChecker() {
     setIsMobileDrawerOpen(false)
   }, [newFileName, flushPendingSave, addFile, activeLang, code])
 
-  const handleImportFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const handleImportFile = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]
+      if (!file) return
 
-    if (savedFiles.length >= MAX_FILES) {
-      alert(`Maximum of ${MAX_FILES} files reached. Please delete some files first.`)
-      return
-    }
+      if (savedFiles.length >= MAX_FILES) {
+        alert(
+          `Maximum of ${MAX_FILES} files reached. Please delete some files first.`,
+        )
+        return
+      }
 
-    flushPendingSave()
+      flushPendingSave()
 
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const content = event.target?.result as string
-      let lang: 'cobol' | 'jcl' = 'cobol'
-      const name = file.name
-      
-      if (name.toLowerCase().endsWith('.jcl')) {
-        lang = 'jcl'
-      } else if (name.toLowerCase().endsWith('.cbl') || name.toLowerCase().endsWith('.cob')) {
-        lang = 'cobol'
-      } else {
-        if (content.split('\n')[0]?.startsWith('//')) {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const content = event.target?.result as string
+        let lang: 'cobol' | 'jcl' = 'cobol'
+        const name = file.name
+
+        if (name.toLowerCase().endsWith('.jcl')) {
           lang = 'jcl'
+        } else if (
+          name.toLowerCase().endsWith('.cbl') ||
+          name.toLowerCase().endsWith('.cob')
+        ) {
+          lang = 'cobol'
+        } else {
+          if (content.split('\n')[0]?.startsWith('//')) {
+            lang = 'jcl'
+          }
+        }
+
+        addFile(name, lang, content)
+        setCode(content)
+        setActiveLang(lang)
+        setValidationResult(null)
+        setIsMobileDrawerOpen(false)
+      }
+      reader.readAsText(file)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    },
+    [savedFiles.length, flushPendingSave, addFile],
+  )
+
+  const handleDeleteFile = useCallback(
+    (id: string) => {
+      if (confirm('Are you sure you want to delete this file?')) {
+        deleteFile(id)
+        if (activeFileId === id) {
+          setCode('')
+          setValidationResult(null)
         }
       }
+    },
+    [deleteFile, activeFileId],
+  )
 
-      addFile(name, lang, content)
-      setCode(content)
-      setActiveLang(lang)
+  const handleSelectFile = useCallback(
+    (file: SavedFile) => {
+      flushPendingSave()
+      setActiveFileId(file.id)
+      setCode(file.code)
+      setActiveLang(file.lang)
       setValidationResult(null)
       setIsMobileDrawerOpen(false)
-    }
-    reader.readAsText(file)
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [savedFiles.length, flushPendingSave, addFile])
+    },
+    [flushPendingSave, setActiveFileId],
+  )
 
-  const handleDeleteFile = useCallback((id: string) => {
-    if (confirm('Are you sure you want to delete this file?')) {
-      deleteFile(id)
-      if (activeFileId === id) {
+  const handleSampleChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      flushPendingSave()
+      const val = e.target.value
+      setActiveFileId(null)
+      if (val === 'custom') {
         setCode('')
         setValidationResult(null)
+        return
       }
-    }
-  }, [deleteFile, activeFileId])
-
-  const handleSelectFile = useCallback((file: SavedFile) => {
-    flushPendingSave()
-    setActiveFileId(file.id)
-    setCode(file.code)
-    setActiveLang(file.lang)
-    setValidationResult(null)
-    setIsMobileDrawerOpen(false)
-  }, [flushPendingSave, setActiveFileId])
-
-  const handleSampleChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    flushPendingSave()
-    const val = e.target.value
-    setActiveFileId(null)
-    if (val === 'custom') {
-      setCode('')
+      const sample = SAMPLE_PROGRAMS[val as keyof typeof SAMPLE_PROGRAMS]
+      setActiveLang(sample.lang as 'cobol' | 'jcl')
+      setCode(sample.code)
       setValidationResult(null)
-      return
-    }
-    const sample = SAMPLE_PROGRAMS[val as keyof typeof SAMPLE_PROGRAMS]
-    setActiveLang(sample.lang as 'cobol' | 'jcl')
-    setCode(sample.code)
-    setValidationResult(null)
-  }, [flushPendingSave, setActiveFileId])
+    },
+    [flushPendingSave, setActiveFileId],
+  )
 
   const handleRunCode = useCallback(async () => {
     flushPendingSave()
     setIsPending(true)
     setValidationResult(null)
 
-    // Instant execution with a microtask to allow UI state to update
-    await new Promise(r => setTimeout(r, 100))
+    // Instant execution microtask
+    await new Promise((r) => setTimeout(r, 100))
 
     try {
-      if (activeLang === 'jcl') {
-        const diags = lintJCL(code)
-        setValidationResult({
-          success: diags.length === 0,
-          diagnostics: diags,
-          output: diags.length === 0 ? "JOB SUBMITTED SUCCESSFULLY.\nRC = 0000\nIEF404I IEBGENER - ENDED - TIME=14.22.34" : undefined
-        })
-      } else {
-        const diags = lintCOBOL(code)
-        setValidationResult({
-          success: diags.length === 0,
-          diagnostics: diags,
-          output: diags.length === 0 ? "COMPILATION SUCCESSFUL. 0 WARNINGS, 0 ERRORS." : undefined
-        })
-      }
+      const diags = lintSourceCode(activeLang, code)
+      setValidationResult(buildExecutionResult(activeLang, diags))
       if (window.innerWidth < 768) {
         setActiveMobileTab('output')
       }
     } catch (err) {
       setValidationResult({
         success: false,
-        diagnostics: [{ line: 1, message: "Execution engine error.", severity: "error" }],
-        output: ""
+        diagnostics: [
+          { line: 1, message: 'Execution engine error.', severity: 'error' },
+        ],
+        output: '',
       })
       if (window.innerWidth < 768) {
         setActiveMobileTab('output')
@@ -233,8 +261,18 @@ function SyntaxChecker() {
     }
   }, [flushPendingSave, activeLang, code])
 
-  const errorCount = useMemo(() => validationResult?.diagnostics.filter(d => d.severity === 'error').length || 0, [validationResult])
-  const warningCount = useMemo(() => validationResult?.diagnostics.filter(d => d.severity === 'warning').length || 0, [validationResult])
+  const errorCount = useMemo(
+    () =>
+      validationResult?.diagnostics.filter((d) => d.severity === 'error')
+        .length || 0,
+    [validationResult],
+  )
+  const warningCount = useMemo(
+    () =>
+      validationResult?.diagnostics.filter((d) => d.severity === 'warning')
+        .length || 0,
+    [validationResult],
+  )
 
   return (
     <div className="flex-1 flex flex-col h-screen bg-[#0a0f12] overflow-hidden font-sans">
@@ -273,14 +311,14 @@ function SyntaxChecker() {
       </AnimatePresence>
 
       {/* Header Toolbar */}
-      <div className="h-14 sm:h-[60px] border-b border-slate-800/60 bg-[#0a0f12]/95 backdrop-blur-xl flex items-center justify-between px-3 sm:px-6 shrink-0 relative z-20 gap-2">
+      <div className="h-14 sm:h-15 border-b border-slate-800/60 bg-[#0a0f12]/95 backdrop-blur-xl flex items-center justify-between px-3 sm:px-6 shrink-0 relative z-20 gap-2">
         <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar py-1">
-          <Link 
-            to="/" 
+          <Link
+            to="/"
             className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors border border-slate-700/50 shrink-0"
             title="Back to Home"
           >
-            <ChevronLeft size={16} className="sm:w-[18px] sm:h-[18px]" />
+            <ChevronLeft size={16} className="sm:w-4.5 sm:h-4.5" />
           </Link>
 
           {/* Mobile Drawer Trigger */}
@@ -297,13 +335,15 @@ function SyntaxChecker() {
               </span>
             )}
           </button>
-          
+
           {/* Language Selector */}
           <div className="flex bg-[#0d1317] rounded-lg p-0.5 sm:p-1 border border-slate-800/60 shadow-inner shrink-0">
             <button
               onClick={() => handleLangChange('cobol')}
               className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-medium rounded-md flex items-center gap-1.5 transition-all ${
-                activeLang === 'cobol' ? 'bg-slate-800 shadow text-emerald-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                activeLang === 'cobol'
+                  ? 'bg-slate-800 shadow text-emerald-400 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Code2 size={14} /> <span>COBOL</span>
@@ -311,7 +351,9 @@ function SyntaxChecker() {
             <button
               onClick={() => handleLangChange('jcl')}
               className={`px-2.5 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-medium rounded-md flex items-center gap-1.5 transition-all ${
-                activeLang === 'jcl' ? 'bg-slate-800 shadow text-emerald-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                activeLang === 'jcl'
+                  ? 'bg-slate-800 shadow text-emerald-400 font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Server size={14} /> <span>JCL</span>
@@ -325,7 +367,11 @@ function SyntaxChecker() {
             onChange={handleSampleChange}
             className="bg-[#0d1317] border border-slate-800 text-slate-300 text-xs sm:text-sm rounded-lg px-2.5 sm:px-4 py-1.5 sm:py-2 outline-none focus:border-emerald-500/50 hover:border-slate-700 transition-colors hidden sm:block appearance-none cursor-pointer pr-8 sm:pr-10 shrink-0"
             defaultValue="cobol-hello"
-            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center' }}
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'right 0.6rem center',
+            }}
           >
             <option value="custom">-- Custom Code --</option>
             <option value="cobol-hello">Sample: COBOL Hello World</option>
@@ -343,7 +389,11 @@ function SyntaxChecker() {
           {isPending ? (
             <Loader2 size={14} className="animate-spin" />
           ) : (
-            <Play size={14} fill="currentColor" className="group-hover:scale-110 transition-transform" />
+            <Play
+              size={14}
+              fill="currentColor"
+              className="group-hover:scale-110 transition-transform"
+            />
           )}
           <span>LINT</span>
           <span className="hidden sm:inline">SYNTAX</span>
@@ -375,7 +425,9 @@ function SyntaxChecker() {
             <Terminal size={13} />
             <span>Output</span>
             {validationResult && (
-              <span className={`w-2 h-2 rounded-full ${validationResult.success ? 'bg-emerald-400' : 'bg-red-400'}`} />
+              <span
+                className={`w-2 h-2 rounded-full ${validationResult.success ? 'bg-emerald-400' : 'bg-red-400'}`}
+              />
             )}
           </button>
         </div>
@@ -393,20 +445,22 @@ function SyntaxChecker() {
           onDeleteFile={handleDeleteFile}
           onSelectFile={handleSelectFile}
         />
-        <input 
-          type="file" 
-          ref={fileInputRef} 
-          onChange={handleImportFile} 
-          className="hidden" 
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleImportFile}
+          className="hidden"
           accept=".cbl,.cob,.jcl,.txt"
         />
 
         {/* Editor + Output Area */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
           {/* Editor Panel */}
-          <div 
+          <div
             className={`border-r border-slate-800/60 relative bg-[#0d1317] ${
-              activeMobileTab === 'editor' ? 'flex-1 flex' : 'hidden md:flex md:flex-[1.5]'
+              activeMobileTab === 'editor'
+                ? 'flex-1 flex'
+                : 'hidden md:flex md:flex-[1.5]'
             }`}
           >
             <MonacoEditor
@@ -417,9 +471,11 @@ function SyntaxChecker() {
           </div>
 
           {/* Output Panel */}
-          <div 
+          <div
             className={`bg-[#080c0f] overflow-y-auto flex-col relative shadow-[-10px_0_30px_rgba(0,0,0,0.3)] ${
-              activeMobileTab === 'output' ? 'flex-1 flex' : 'hidden md:flex md:flex-1 md:min-w-[340px] lg:min-w-[400px]'
+              activeMobileTab === 'output'
+                ? 'flex-1 flex'
+                : 'hidden md:flex md:flex-1 md:min-w-85 lg:min-w-100'
             }`}
           >
             <div className="h-9 sm:h-10 border-b border-slate-800/60 bg-[#0a0f12]/90 sticky top-0 flex items-center justify-between px-4 sm:px-5 shrink-0 z-10">
@@ -438,19 +494,27 @@ function SyntaxChecker() {
                     </span>
                   ) : (
                     <span className="flex items-center gap-1 text-[10px] font-bold text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">
-                      <AlertCircle size={11} /> {errorCount} ERR, {warningCount} WARN
+                      <AlertCircle size={11} /> {errorCount} ERR, {warningCount}{' '}
+                      WARN
                     </span>
                   )}
                 </div>
               )}
             </div>
-            
+
             <div className="flex-1 p-4 sm:p-6 relative">
               {!validationResult && !isPending && (
-                <div className="flex flex-col items-center justify-center text-slate-500 border-2 border-dashed border-slate-800/50 rounded-2xl p-6 bg-slate-900/20 my-auto min-h-[180px]">
-                  <Terminal size={28} className="mb-3 opacity-50 text-emerald-500/60" />
-                  <p className="text-xs sm:text-sm text-center max-w-[250px] leading-relaxed">
-                    Sandbox ready. Write code and tap <strong className="text-emerald-400 font-medium">LINT</strong> to analyze.
+                <div className="flex flex-col items-center justify-center text-slate-500 border-2 border-dashed border-slate-800/50 rounded-2xl p-6 bg-slate-900/20 my-auto min-h-45">
+                  <Terminal
+                    size={28}
+                    className="mb-3 opacity-50 text-emerald-500/60"
+                  />
+                  <p className="text-xs sm:text-sm text-center max-w-62.5 leading-relaxed">
+                    Sandbox ready. Write code and tap{' '}
+                    <strong className="text-emerald-400 font-medium">
+                      LINT
+                    </strong>{' '}
+                    to analyze.
                   </p>
                 </div>
               )}
@@ -458,7 +522,9 @@ function SyntaxChecker() {
               {isPending && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-emerald-500 gap-3 bg-[#080c0f]/80 backdrop-blur-sm z-20">
                   <Loader2 size={28} className="animate-spin" />
-                  <span className="text-xs sm:text-sm font-mono tracking-widest animate-pulse">ANALYZING CODE...</span>
+                  <span className="text-xs sm:text-sm font-mono tracking-widest animate-pulse">
+                    ANALYZING CODE...
+                  </span>
                 </div>
               )}
 
@@ -474,35 +540,14 @@ function SyntaxChecker() {
         </div>
       </div>
 
-      {/* New File Dialog */}
-      <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
-        <DialogContent className="bg-[#0a0f12] border-slate-800 text-slate-200 w-[90%] max-w-[425px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>Create New File</DialogTitle>
-            <DialogDescription className="text-slate-400 text-xs sm:text-sm">
-              Enter a name for your new file (e.g., TEST01.CBL).
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <Input 
-              value={newFileName} 
-              onChange={(e) => setNewFileName(e.target.value)} 
-              placeholder="Filename..."
-              className="bg-[#0d1317] border-slate-700 text-slate-200 placeholder:text-slate-600 focus-visible:ring-emerald-500"
-              onKeyDown={(e) => e.key === 'Enter' && submitNewFile()}
-              autoFocus
-            />
-          </div>
-          <DialogFooter className="flex gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setIsNewFileDialogOpen(false)} className="text-slate-400 hover:text-slate-300 hover:bg-slate-800 text-xs sm:text-sm">
-              Cancel
-            </Button>
-            <Button onClick={submitNewFile} className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm">
-              Create File
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Reusable New File Dialog */}
+      <NewFileDialog
+        isOpen={isNewFileDialogOpen}
+        onOpenChange={setIsNewFileDialogOpen}
+        fileName={newFileName}
+        onFileNameChange={setNewFileName}
+        onSubmit={submitNewFile}
+      />
     </div>
   )
 }
