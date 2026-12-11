@@ -58,7 +58,7 @@ export function SplitScreen({ lessonContent, editorContent }: SplitScreenProps) 
   }, [])
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-[#0a0f12] text-slate-200 overflow-hidden font-sans selection:bg-emerald-500/30">
+    <div className="flex flex-col md:flex-row h-dvh w-full bg-[#0a0f12] text-slate-200 overflow-hidden font-sans selection:bg-emerald-500/30">
       {/* 1. Desktop Static Sidebar Panel */}
       <div className="shrink-0 h-full z-20 shadow-[4px_0_24px_rgba(0,0,0,0.2)] hidden md:block">
         <Sidebar />
@@ -129,7 +129,7 @@ export function SplitScreen({ lessonContent, editorContent }: SplitScreenProps) 
       </div>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 flex flex-col md:flex-row relative" ref={containerRef}>
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row relative" ref={containerRef}>
         
         {/* 2. Middle Panel: Lesson Content */}
         <div 
@@ -178,7 +178,7 @@ export function SplitScreen({ lessonContent, editorContent }: SplitScreenProps) 
         {/* 3. Right Panel: Interactive Editor */}
         <div 
           className={`flex-col bg-[#0d1317] relative z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.2)] ${
-            activeTab === 'editor' ? 'flex flex-1 h-[calc(100vh-56px)]' : 'hidden md:flex'
+            activeTab === 'editor' ? 'flex flex-1' : 'hidden md:flex'
           }`}
           style={{ width: isMobile ? '100%' : `${editorWidthPercent}%`, flex: isMobile ? '1' : 'none' }}
         >
